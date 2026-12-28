@@ -163,10 +163,13 @@ pub fn from_witx(args: TokenStream) -> TokenStream {
     let mut ret = quote! { #code #metadata };
 
     if std::env::var("WIGGLE_DEBUG_BINDGEN").is_ok() {
-        use std::path::Path;
+        use std::path::PathBuf;
         use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
         static INVOCATION: AtomicUsize = AtomicUsize::new(0);
-        let root = Path::new(env!("DEBUG_OUTPUT_DIR"));
+        // The directory the crate being expanded has for generated files, or
+        // the system's temporary one where it has none. It is read here, as
+        // the macro runs, so this library holds no path of its own build.
+        let root = std::env::var_os("OUT_DIR").map_or_else(std::env::temp_dir, PathBuf::from);
         let n = INVOCATION.fetch_add(1, Relaxed);
         let path = root.join(format!("wiggle{n}.rs"));
 
