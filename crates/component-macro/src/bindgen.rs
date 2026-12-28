@@ -2,7 +2,7 @@ use proc_macro2::{Span, TokenStream};
 use quote::ToTokens;
 use std::collections::HashMap;
 use std::env;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
 use syn::parse::{Error, Parse, ParseStream, Result};
 use syn::punctuated::Punctuated;
@@ -39,7 +39,10 @@ pub fn expand(input: &Config) -> Result<TokenStream> {
         || std::env::var("WASMTIME_DEBUG_BINDGEN").is_ok()
     {
         static INVOCATION: AtomicUsize = AtomicUsize::new(0);
-        let root = Path::new(env!("DEBUG_OUTPUT_DIR"));
+        // The directory the crate being expanded has for generated files, or
+        // the system's temporary one where it has none. It is read here, as
+        // the macro runs, so this library holds no path of its own build.
+        let root = std::env::var_os("OUT_DIR").map_or_else(std::env::temp_dir, PathBuf::from);
         let world_name = &input.resolve.worlds[input.world].name;
         let n = INVOCATION.fetch_add(1, Relaxed);
         let path = root.join(format!("{world_name}{n}.rs"));
